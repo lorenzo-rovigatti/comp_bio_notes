@@ -1374,6 +1374,7 @@ The algorithmic complexity of the four cases of Eq. [](#eq:V_recursion_M) is $\m
 
 A very nice (but not necessarily easy to read) open-source implementation of the Zuker's algorithm can be found [here](https://github.com/Lattice-Automation/seqfold).
 
+(sec:mccaskill)=
 ## Beyond the MFE: the McCaskill algorithm[^mccaskill_derivation]
 
 [^mccaskill_derivation]: The derivations in this section are taken from [](doi:10.1371/journal.pcbi.1006341).

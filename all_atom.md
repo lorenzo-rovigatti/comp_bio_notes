@@ -546,7 +546,7 @@ $$
 \frac{1}{r_{ij}} = \frac{\text{erfc}(\alpha r_{ij})}{r_{ij}} + \frac{\text{erf}(\alpha r_{ij})}{r_{ij}},
 $$ (eq:ewald)
 
-where $\alpha$ is a parameter that controls the width of the Gaussian distribution used to split the potential, and $\text{erfc}(x)$ and $\text{erf}(x)$ are the complementary error function and error function, respectively, and they come out from integrating the Gaussian screening function. In Eq. [](#eq:ewald), the first term decays quickly as $r_{ij}$ increases, so it is computed only for nearby particles within a cut-off $ r_c$. By contrast, the second term decays slowly in real space, but can be computed efficiently in Fourier space, using a sum over reciprocal lattice vectors $\vec{k}$, which can be again truncated beyond a cut-off wavevector $k_c$.
+where $\alpha$ is a parameter that control the width of the Gaussian distribution used to split the potential, and $\text{erfc}(x)$ and $\text{erf}(x)$ are the complementary error function and error function, respectively, and they come out from integrating the Gaussian screening function. In Eq. [](#eq:ewald), the first term decays quickly as $r_{ij}$ increases, so it is computed only for nearby particles within a cut-off $ r_c$. By contrast, the second term decays slowly in real space, but can be computed efficiently in Fourier space, using a sum over reciprocal lattice vectors $\vec{k}$, which can be again truncated beyond a cut-off wavevector $k_c$.
 
 The total electrostatic energy using Ewald summation is the sum of the real-space term, the reciprocal-space term, and the self-interaction correction:
 
@@ -700,7 +700,7 @@ $$
 
 Since on a computer we always have a discrete dynamics, in the following I will slightly abuse the notation by using $A(m)$ to mean $A(m \Delta t)$, where $m$ is an index that keeps track of the time step and $A$ is a time-dependent function.
 
-The simplest way of fixing the temperature is to scale the velocities to achieve the target temperature instantaneously: the new velocities $\vec{v}_i(m + 1) $ are obtained from the old velocities $ \vec{v}_i(m) $ by multiplying them by a scaling factor $\alpha$, *e.g.* $\vec{v}_i(k + 1) = \alpha \vec{v}_i(m)$, where $\alpha$ is given by
+The simplest way of fixing the temperature is to scale the velocities to achieve the target temperature instantaneously: the new velocities $\vec{v}_i(m + 1) $ are obtained from the old velocities $ \vec{v}_i(m) $ by multiplying them by a scaling factor $\alpha$, *e.g.* $\vec{v}_i(m + 1) = \alpha \vec{v}_i(m)$, where $\alpha$ is given by
 
 $$
 \alpha = \sqrt{\frac{T}{T(m)}} = \sqrt{\frac{K}{K(m)}}
@@ -725,7 +725,7 @@ $$
 dK = (K - K(t)) \frac{dt}{\tau}.
 $$
 
-This equation makes it obvious that $K(t) \to K$ exponentially, in a deterministic way (*i.e.* without fluctuations). A way of introducing fluctuations is to add a Weiner noise $dW$, weighted by a factor that ensures that the fluctuations of the kinetic energy are canonical[^wiener_factor]:
+This equation makes it obvious that $K(t) \to K$ exponentially, in a deterministic way (*i.e.* without fluctuations). A way of introducing fluctuations is to add a Wiener noise $dW$, weighted by a factor that ensures that the fluctuations of the kinetic energy are canonical[^wiener_factor]:
 
 $$
 dK = (K - K(t)) \frac{dt}{\tau} + 2 \sqrt{\frac{K(t)K}{N_f}} \frac{dW}{\sqrt{\tau}},
@@ -851,13 +851,56 @@ $$
 V_b \hat \Pi(t) = \sum_{i=1}^N m_i \vec v_i \vec v_i^{\,T} + \sum_{i<j} \vec F_{ij} \vec r_{ij}^{\,T}, \qquad \vec v_i = \hat H \dot{\vec s}_i,
 $$
 
-with $\vec f_{ij}$ the force on $i$ due to $j$. For pair forces directed along $\vec r_{ij}$ the tensor is symmetric, and its trace gives back the instantaneous virial pressure, $\frac{1}{3}\text{Tr}\,\hat\Pi(t) = P(t)$.
+with $\vec F_{ij}$ the force on $i$ due to $j$. For pair forces directed along $\vec r_{ij}$ the tensor is symmetric, and its trace gives back the instantaneous virial pressure, $\frac{1}{3}\text{Tr}\,\hat\Pi(t) = P(t)$.
 
 ### Stochastic cell rescaling
 
-```{warning}
-TODO
+The barostats presented so far are based on an extended Lagrangian, which means that the volume (or the box matrix) has an inertia, controlled by the "piston mass" $W$. As a consequence, if the system starts far from equilibrium (which is almost always the case at the beginning of a simulation), the volume can display large and slowly decaying oscillations, which in the worst cases can make the simulation crash. For this reason it has long been common practice to equilibrate a system with the Berendsen barostat, which is very robust, and then switch to Parrinello-Rahman or MTTK for production runs. The stochastic cell rescaling barostat, introduced in [](doi:10.1063/5.0020514), removes the need for this two-step procedure. It is the barostat analogue of the Bussi-Donadio-Parrinello thermostat, and indeed it is built following the very same logic.
+
+In the [Berendsen barostat](doi:10.1063/1.448118), at each time step the positions of the particles and the edges of the box are multiplied by a scaling factor $\mu$ that drives the instantaneous pressure $P(m)$ towards the target value $P$:
+
+$$
+\mu = \left[ 1 - \frac{\chi_T \Delta t}{\tau_p} \left( P - P(m) \right) \right]^{1/d},
+$$ (eq:berendsen_barostat)
+
+where $\chi_T$ is the isothermal compressibility of the system and $\tau_p$ is the relaxation time of the barostat. Since $V_b \to \mu^d V_b$, in the continuous limit this corresponds to
+
+$$
+dV_b = -\frac{\chi_T V_b}{\tau_p} \left( P - P(t) \right) dt,
+$$
+
+which, exactly as Eq. [](#eq:berendsen) does for the kinetic energy, makes the volume relax exponentially and deterministically to the value for which $P(t) = P$, thereby suppressing volume fluctuations. As a result, the Berendsen barostat does not sample the isothermal-isobaric ensemble[^berendsen_barostat_fluctuations].
+
+The idea of [](doi:10.1063/5.0020514) is to add a noise term that restores the correct fluctuations. Imposing that the stationary distribution of the volume is the isothermal-isobaric one yields[^scr_derivation]
+
+$$
+dV_b = -\frac{\chi_T V_b}{\tau_p} \left( P - P(t) - \frac{k_B T}{V_b} \right) dt + \sqrt{\frac{2 k_B T \chi_T V_b}{\tau_p}} dW,
+$$ (eq:scr_volume)
+
+where $dW$ is a Wiener noise and $P(t)$ is the instantaneous pressure of Eq. [](#eq:pressure_NPT), which must be computed with the actual kinetic energy rather than with its average value, $N k_B T / V_b$. The additional $k_B T / V_b$ term is small for large systems, but it is required to sample the correct distribution. Since the noise amplitude depends on $V_b$, it is more convenient to work with the logarithm of the volume, $\epsilon = \log V_b$ (which differs from the $\epsilon$ of the MTTK barostat by a factor $d$ and an irrelevant constant), for which Eq. [](#eq:scr_volume) becomes (using Itô calculus)
+
+$$
+d\epsilon = -\frac{\chi_T}{\tau_p} \left( P - P(t) \right) dt + \sqrt{\frac{2 k_B T \chi_T}{V_b \tau_p}} dW.
+$$ (eq:scr)
+
+In practice, at each time step a new value of $\epsilon$ is generated as
+
+$$
+\epsilon(m + 1) = \epsilon(m) - \frac{\chi_T \Delta t}{\tau_p} \left( P - P(m) \right) + \sqrt{\frac{2 k_B T \chi_T \Delta t}{V_b(m) \tau_p}} R,
+$$
+
+where $R$ is a Gaussian random number with zero mean and unit variance. Then positions and box edges are multiplied by $\mu = e^{(\epsilon(m + 1) - \epsilon(m)) / d}$, while velocities are divided by $\mu$. Note that, unlike in the Berendsen scheme, the velocities are also rescaled: this is what makes the kinetic contribution to $P(t)$ consistent with the change of volume.
+
+Comparing Eq. [](#eq:scr) with Eq. [](#eq:bussi) makes the analogy with the stochastic velocity rescaling thermostat evident: there is a deterministic Berendsen-like relaxation term with timescale $\tau_p$ plus a stochastic term that ensures that the volume fluctuates as it should, *i.e.* $\langle \delta V_b^2 \rangle = k_B T \chi_T V_b$. Since the dynamics of $\epsilon$ is first-order (overdamped), the volume has no inertia, so that it does not oscillate, and the approach to equilibrium is as fast and robust as with the Berendsen barostat. Therefore, the same barostat can be used for both equilibration and production. As for the thermostat, it is possible to define an effective energy, obtained by subtracting from $\sum_{i=1}^N \frac{\vec p_i^2}{2 m_i} + V(\{ r \}) + P V_b$ the cumulative work done on the system by the barostat (and by the thermostat, if present), which is conserved up to integration errors and can therefore be used to check the choice of the time step and of the other parameters.
+
+The two parameters have a clear physical meaning. The value of $\chi_T$ does not need to be known exactly (*e.g.* for water at ambient conditions $\chi_T \approx 4.5 \times 10^{-5}$ bar$^{-1}$): since only the ratio $\chi_T / \tau_p$ enters the dynamics, using a wrong compressibility only changes the effective relaxation time, but not the sampled distribution. The relaxation time $\tau_p$ should be larger than the typical time step and smaller than the timescale of interest, and values of the order of a few picoseconds are common. Finally, the method has been extended to semi-isotropic boxes, which are useful for simulating lipid membranes, and to fully anisotropic cells ([](doi:10.3390/app12031139)), where the box matrix $\hat H$ is rescaled according to the components of the pressure tensor $\hat \Pi(t)$, similarly to what is done in the Parrinello-Rahman barostat.
+
+```{tip} Stochastic cell rescaling in GROMACS
+Stochastic cell rescaling is available in GROMACS since version 2021 as `pcoupl = C-rescale`, with `tau-p` and `compressibility` setting $\tau_p$ and $\chi_T$, respectively. It is now the recommended choice for most simulations.
 ```
+
+[^berendsen_barostat_fluctuations]: The average density is reproduced fairly well, but quantities that depend on volume fluctuations, such as the compressibility computed from $\langle \delta V_b^2 \rangle$, are wrong.
+[^scr_derivation]: One way of seeing this is to write the isothermal-isobaric distribution in terms of scaled positions and momenta, which gives an effective free-energy profile for $V_b$ whose derivative is $P - P(t)$. Eq. [](#eq:scr_volume) is then the overdamped Langevin equation for $V_b$ with a volume-dependent diffusion coefficient $D = k_B T \chi_T V_b / \tau_p$, and the $k_B T / V_b$ term comes from the derivative of $D$ (the so-called "spurious drift").
 
 # All-atom force fields
 

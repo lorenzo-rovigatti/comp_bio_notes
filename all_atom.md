@@ -1121,7 +1121,7 @@ Modern force fields contain tens, hundreds or even more parameters, depending on
 
 The force field should be chosen carefully, based on the problem at hand. For proteins and nucleic acids, common FFs are [AMBER](https://ambermd.org/AmberModels.php) and [CHARMM](https://mackerell.umaryland.edu/charmm_ff.shtml), but there are other possibilities. Note that it is often necessary to simulate molecules or functional groups that are not supported by the specific FF we wish to use. In this case, it is possible to use multiple force fields, provided the two FFs are compatible, *i.e.* someone has parametrised the "cross interactions" between the atoms or molecules modelled with distinct force fields. As a golden rule, you should **never** mix parameters from different force fields.
 
-In general, you should always follow the advice and good-practices given in the documentation of the FF(s) you are using, unless you **really** know what you are doing. For instance, the CHARMM force field recommends to use the TIP3P model for water rather than more sophisticated and realistic ones, since it has been parametrised using that particular model. Using another model can, in principle, be made to work, but would also make your results somewhat questionable, which is usually not what you if you are doing science.
+In general, you should always follow the advice and good-practices given in the documentation of the FF(s) you are using, unless you **really** know what you are doing. For instance, the CHARMM force field recommends to use the TIP3P model for water rather than more sophisticated and realistic ones, since it has been parametrised using that particular model. Using another model can, in principle, be made to work, but would also make your results somewhat questionable, which is usually (but not always!) not what you want if you are doing science.
 
 ## GROMACS
 
@@ -1130,7 +1130,7 @@ GROMACS, an acronym for Groningen Machine for Chemical Simulations, is an open-s
 Interestingly (and differently from other simulation engines) GROMACS also offers a comprehensive suite of analysis tools, making it possible to perform tasks such as trajectory analysis, free energy calculations, and visualization of simulation results.
 
 :::{warning} 
-The text that follows is just a collection of notes. It will be updated in the future.
+The text that follows is just a collection of notes. It may be updated in the future.
 :::
 
 * Use `mdp` files to create a `tpr` (which is a binary, non-human-readable file): at this step we need a topology file (`topol.top`)[^topol_file]

@@ -8,7 +8,7 @@ exports:
 Much of the material discussed here has been adapted (or plainly taken) from [](doi:10.1063/1.4818908) and [](doi:10.1021/acs.jpcb.2c08731).
 ```
 
-The time step in all-atom simulations is usually of the order of the femtosecond ($10^{-15}$ s). This means that a simulation running for $10^9$ steps (which is already rather long) would make it possible to explore the dynamics of a system for timescales of the order of microseconds. With dedicated state-of-the-art hardware and very long simulations, small systems can be simulated for milliseconds, but going beyond that is prohibitive. What do we do if we want to explore phenomena with characteristic times that are significantly longer than these values? In this part[^next_part] I will introduce you to some of the (countless) techniques that have been developed to answer this question.
+The time step in all-atom simulations is usually of the order of the femtosecond ($10^{-15}$ s). This means that a simulation running for $10^9$ steps (which is already rather long) would make it possible to explore the dynamics of a system for timescales of the order of microseconds. With dedicated state-of-the-art hardware and very long simulations, small systems can be simulated for milliseconds, but going beyond that is prohibitive. What do we do if we want to explore phenomena with characteristic times that are significantly longer than these values? In this part[^next_part] I will introduce some of the (countless) techniques that have been developed to answer this question.
 
 The idea behind coarse-graining is to simplify complex systems by reducing the level of detail while retaining the physical and chemical properties of interest. There are both practical and conceptual advantages of CG models.
 
@@ -17,7 +17,7 @@ From the practical standpoint, by grouping atoms or molecules into larger units,
 * The reduction of the number of degrees of freedom (*e.g.* $n$ atoms become $N$ CG sites, with $n > N$).
 * The smoothing of the potential energy function, which stems from the space averaging that is inherent to CG procedures and makes it possible to use (often much) larger time steps.
 * The forms of the interactions used in CG models, which are often simpler (*e.g.* no long-range interactions).
-* Implicit-solvent GC models have much less friction, leading to faster diffusion, and therefore a much more efficient sampling.
+* Implicit-solvent CG models have much less friction, leading to faster diffusion, and therefore a much more efficient sampling.
 
 On a more conceptual level, reducing the number of degrees of freedom of a system can teach us something about the system itself. Indeed, CG models containing minimal sets of ingredients can be used to understand what are the ingredients underlying the phenomena of interest ([](doi:10.1021/acs.jpcb.2c08731)), which in many-body systems are often emergent properties, as famously discussed in the "More is different" paper by P. W. Anderson ([](doi:10.1126/science.177.4047.393)).
 
@@ -120,7 +120,7 @@ $$
 V_\text{CG}^{(n+1)}(R) = V_\text{CG}^{(n)}(R) + k_B T \ln \frac{g^{(n)}_\text{CG}(R)}{g(M(\{\vec r_j\}))},
 $$
 
-where $g^{(n)}_\text{CG}(R)$ is the RDF obtained by simulating the CG model interacting through $V_\text{CG}^{(n)}(R)$, and $g(M(\{\vec r_j\})$ is the target RDF.
+where $g^{(n)}_\text{CG}(R)$ is the RDF obtained by simulating the CG model interacting through $V_\text{CG}^{(n)}(R)$, and $g(M(\{\vec r_j\}))$ is the target RDF.
 
 ```{figure} figures/IBI.png
 :name: fig:IBI
@@ -140,17 +140,17 @@ Variational approaches focus on systematically deriving a CG interaction potenti
 
 ### Force-Matching
 
-One of the most common variational approaches is force-matching, where the CG potential is parameterized to reproduce the forces observed in atomistic simulations. To determine the CG potential, the force-matching approach minimizes the sum of the squared differences between the FG force acting on each CG bead $\vec f_I(\{\vec r_j\})$[^FG_force] and the force as computed by deriving the CG energy with respect to the position of bead $I$, $\vec F_I(\{ \vec R_J \}) = -\frac{\partial V_\text{CG}}{\partial \vec R_I}$:
+One of the most common variational approaches is force-matching, where the CG potential is parameterized to reproduce the forces observed in atomistic simulations. To determine the CG potential, the force-matching approach minimizes the sum of the squared differences between the FG force acting on each CG bead $\vec f_I(\{\vec r_j\})$[^FG_force] and the force as computed by deriving the trial CG energy with respect to the position of bead $I$, $\vec F_I(\{ \vec R_J \}) = -\frac{\partial V_\text{trial}}{\partial \vec R_I}$:
 
 $$
 \begin{split}
-\chi^2[V_\text{trial}] & = \frac{1}{3N} \left\langle \sum_{I=1}^n |  \vec f_I(\{\vec r_j\}) - F_I(\vec M(\{ \vec r_j \})|^2 \right\rangle\\
-&= \chi^2[V_\text{CG}] + \int d\{\vec R_J\} p_R(\{ \vec R_J \}) \frac{1}{3N} \sum_{I=1}^N |\vec f^\text{avg}_I(\{ \vec R_J \}) - \vec F_I(\{ \vec R_J \})|^2 \\
+\chi^2[V_\text{trial}] & = \frac{1}{3N} \left\langle \sum_{I=1}^N \left| \vec f_I(\{\vec r_j\}) - \vec F_I(\vec M(\{ \vec r_j \})) \right|^2 \right\rangle\\
+&= \chi^2[V_\text{CG}] + \int d\{\vec R_J\} \, P_R(\{ \vec R_J \}) \frac{1}{3N} \sum_{I=1}^N |\vec f^\text{avg}_I(\{ \vec R_J \}) - \vec F_I(\{ \vec R_J \})|^2 \\
 &\geq \chi^2[V_\text{CG}],
 \end{split}
 $$ (eq:force-matching)
 
-where $V_\text{trial}(\{ \vec R_J \})$ is the PMF we wish to optimise, $V_\text{CG}$ is the target PMF, the average is performed over the FG canonical ensemble, and $\vec f^\text{avg}_I(\{ \vec R_J \}) \equiv \langle \vec f_I(\{r_j\}) \rangle = -\left\langle \frac{\partial V_\text{CG}}{\partial \vec R_I} \right\rangle$.
+where $V_\text{trial}(\{ \vec R_J \})$ is the PMF we wish to optimise, $V_\text{CG}$ is the target PMF, the average is performed over the FG canonical ensemble, and $\vec f^\text{avg}_I(\{ \vec R_J \}) \equiv \langle \vec f_I(\{\vec r_j\}) \rangle_{\{ \vec R_J \}} = -\frac{\partial V_\text{CG}}{\partial \vec R_I}$ is the average of the FG force over the FG configurations that map onto $\{ \vec R_J \}$ (the "mean force").
 
 Traditionally, Eq. [](#eq:force-matching) has been solved by expanding the CG potential in a chosen basis set, $\{ \phi_i(\{ \vec R_J \}) \}$:
 
@@ -181,19 +181,19 @@ trajectory, or simulations run with the feature regression and CGnet models (das
 Structures obtained from CG simulations of the protein-specific model (orange) and the multi-protein model (blue), compared to their respective experimental structures (gray). Here the CG description retains only the position of the $C^\alpha$ atoms. Taken from [](doi:10.1038/s41467-023-41343-1).
 ```
 
-[^FG_force]: $\vec f_I(\{\vec r_j\}) = \sum_{i \in I} \vec f_i(\{ \vec r_j\})$ if the mapping is linear.
+[^FG_force]: $\vec f_I(\{\vec r_j\}) = \sum_{i \in I} \vec f_i(\{ \vec r_j\})$ if the mapping is linear and each atom contributes to at most one CG site.
 
 ### Relative Entropy Minimization
 
 An alternative variational approach minimizes the relative entropy, $S_\text{rel}$, between the atomistic and CG probability distributions, which is given by the so-called Kullback-Leibler (KL) divergence (introduced in [](doi:10.1214/aoms/1177729694)):
 
 $$
-S_\text{rel}[V_\text{trial}] = k_B \int d \{ \vec R_J \} p_R(\{ \vec R_J \}) \ln \frac{p_R(\{ \vec R_J \})}{P_R(\{ \vec R_J \}; V_\text{trial})} \geq S_\text{rel}[V_\text{CG}] = 0,
+S_\text{rel}[V_\text{trial}] = k_B \int d \{ \vec R_J \} \, P_R(\{ \vec R_J \}) \ln \frac{P_R(\{ \vec R_J \})}{P_\text{trial}(\{ \vec R_J \})} \geq S_\text{rel}[V_\text{CG}] = 0,
 $$ (eq:KL)
 
-where $p_R(\{ \vec R_J \}))$ and $P_R(\{ \vec R_J \}; V_\text{trial})$ are the FG and (trial) CG distributions, respectively. $S_\text{rel}[V_\text{trial}]$ vanishes only if $V_\text{trial} = V_\text{CG}$ (up to a constant). Interestingly, this approach has been shown to be equivalent to many of the methods that make use of correlation functions (such as IBI and IMC), in some sense providing a unified framework, as well as a theoretical justification, for these techniques (see [](doi:10.1063/1.4818908) and references therein).
+where $P_R(\{ \vec R_J \})$ is the mapped FG distribution defined in Eq. [](#eq:CG_P), and $P_\text{trial}(\{ \vec R_J \}) \propto \exp(-\beta V_\text{trial}(\{ \vec R_J \}))$ is the equilibrium distribution of the CG model interacting through $V_\text{trial}$. $S_\text{rel}[V_\text{trial}]$ vanishes only if $V_\text{trial} = V_\text{CG}$ (up to a constant). Interestingly, this approach has been shown to be equivalent to many of the methods that make use of correlation functions (such as IBI and IMC), in some sense providing a unified framework, as well as a theoretical justification, for these techniques (see [](doi:10.1063/1.4818908) and references therein).
 
-From an information theory point of view, the KL divergence can also be applied to estimate the loss of information associated to the coarse-graining procedure in itself. Indeed, by using the equilibrium distributions $p(\{ \vec r_i \})$ and $p(\{ \vec M_I(\{ \vec r_i \}) \})$ in Eq. [](#eq:KL), it is possible to obtain a quantity that is function of the mapping operator only, $S_\text{rel} = S_\text{rel}(\vec M)$. As suggested in [](doi:10.1021/acs.jctc.0c00676), this quantity is a measure of the information content retained by the CG description. By minimising it, it is possible to find the optimal mapping that, given the chosen resolution, retains the maximum amount of information on the statistical properties of the FG system, or, in other words, the FG degrees of freedom (or the combinations thereof) that are more important in the determination of the behaviour of the original system.
+From an information theory point of view, the KL divergence can also be applied to estimate the loss of information associated to the coarse-graining procedure in itself. Indeed, by using the equilibrium distributions $p_r(\{ \vec r_j \})$ and $P_R(\{ \vec M_I(\{ \vec r_j \}) \})$ in Eq. [](#eq:KL), it is possible to obtain a quantity that is function of the mapping operator only, $S_\text{rel} = S_\text{rel}(\vec M)$. As suggested in [](doi:10.1021/acs.jctc.0c00676), this quantity is a measure of the information content retained by the CG description. By minimising it, it is possible to find the optimal mapping that, given the chosen resolution, retains the maximum amount of information on the statistical properties of the FG system, or, in other words, the FG degrees of freedom (or the combinations thereof) that are more important in the determination of the behaviour of the original system.
 
 # Top-down models
 
@@ -215,7 +215,7 @@ The oxDNA model was originally developed to study the self-assembly, structure a
 
 Here I will outline the key features of the oxDNA model. First of all, note that there are effectively three versions of the oxDNA potential that are publicly available. The original model, oxDNA1.0 ([](doi:10.1063/1.3552946)), lacks sequence-specific interaction strengths, electrostatic effects and major/minor grooving. oxDNA1.5 adds sequence-dependent interaction strengths to oxDNA1.0 ([](doi:10.1063/1.4754132)), and oxDNA2.0 ([](doi:10.1063/1.4921957)) also includes a more accurate structural model, alongside an explicit term in the potential for screened electrostatic interactions between negatively charged sites on the nucleic acid backbone. In addition to these three versions of the DNA model, an RNA parameterisation, oxRNA, has also been introduced ([](doi:10.1063/1.4881424)).
 
-It is worth noting that the three versions of oxDNA are very similar; most of the changes involve small adjustments of the geometry and strength of interactions. Structurally, the most significant change is the addition of a screened electrostatic interaction in oxDNA 2.0, which is typically small unless low salt concentrations are used. Moreover, subsequent versions of the model have been explicitly designed to preserve aspects of earlier versions that performed well. So oxDNA 1.5 and oxDNA 1.0 are very similar, except that oxDNA predicts sequence-dependent thermodynamic effects that are absent in oxDNA 1.0. oxDNA 2.0 is designed to preserve the thermodynamic and mechanical properties of oxDNA 1.5 at high salt as far as possible, but improves the structural description of duplexes (and structures built from duplexes) and allows for accurate thermodynamics at lower salt concentrations. There is also a model for RNA, introduced in [](doi:10.1063/1.4881424) and dubbed oxRNA, which is based on the same principles of, although it has slightly worse thermodynamics-wise performance than, oxDNA. This is mostly due to the fact that non-canonical base pairing mechanisms, which are missing in oxDNA/oxRNA, are more important in RNA than DNA.
+It is worth noting that the three versions of oxDNA are very similar; most of the changes involve small adjustments of the geometry and strength of interactions. Structurally, the most significant change is the addition of a screened electrostatic interaction in oxDNA 2.0, which is typically small unless low salt concentrations are used. Moreover, subsequent versions of the model have been explicitly designed to preserve aspects of earlier versions that performed well. So oxDNA 1.5 and oxDNA 1.0 are very similar, except that oxDNA 1.5 predicts sequence-dependent thermodynamic effects that are absent in oxDNA 1.0. oxDNA 2.0 is designed to preserve the thermodynamic and mechanical properties of oxDNA 1.5 at high salt as far as possible, but improves the structural description of duplexes (and structures built from duplexes) and allows for accurate thermodynamics at lower salt concentrations. There is also a model for RNA, introduced in [](doi:10.1063/1.4881424) and dubbed oxRNA, which is based on the same principles of, although it has slightly worse thermodynamics-wise performance than, oxDNA. This is mostly due to the fact that non-canonical base pairing mechanisms, which are missing in oxDNA/oxRNA, are more important in RNA than DNA.
 
 As a result, therefore, the discussion provided here for simulation of one version of the model largely applies to all. Moreover, it is worth noting that, even given the improved accuracy of oxDNA 2.0 in certain contexts, simulations of the 1.5 version of the model are still potentially valuable. oxDNA 2.0 comes into its own when it is essential to incorporate longer-range electrostatics at low salt concentrations, or when the detailed geometry of the helices are particularly important. A good example would be when simulating densely packed helices connected by crossover junctions in DNA origami. In other contexts, the reduced complexity of oxDNA 1.5 and hence its improved computational efficiency (along with slightly greater focus on basic thermodynamics and mechanics) may be beneficial. Since there is also a sequence-independent oxDNA 1.5 version, it usually makes little sense to use oxDNA 1.0.
 
@@ -227,7 +227,7 @@ As a result, therefore, the discussion provided here for simulation of one versi
 Structure and interactions of the oxDNA model. a) Three strands forming a nicked duplex as represented by oxDNA2.0, with the central section of the complex illustrating key interactions from Eq. [](#eq:oxDNA) highlighted. Individual nucleotides have an orientation described by a vector normal to the plane of the base (labelled n), and a vector indicating the direction of the hydrogen bonding interface (labelled b). b) Comparison of structure in oxDNA1.0 and oxDNA1.5 vs oxDNA2.0.  In the earlier version of the model, all interaction sites are co-linear; in oxDNA2.0, offsetting the backbone site allows for major and minor grooving. Taken from [](doi:10.3389/fmolb.2021.693710).
 ```
 
-In all three parameterisations, oxDNA represents each nucleotide as a rigid body with several interaction sites, namely the backbone, base repulsion, stacking and hydrogen-bonding sites, as shown in [](#fig:oxDNA_structure). In oxDNA1.0 and oxDNA1.5, these sites are co-linear; the more realisic geometry of oxDNA2.0 offsets the backbone to allow for major and minor grooving.
+In all three parameterisations, oxDNA represents each nucleotide as a rigid body with several interaction sites, namely the backbone, base repulsion, stacking and hydrogen-bonding sites, as shown in [](#fig:oxDNA_structure). In oxDNA1.0 and oxDNA1.5, these sites are co-linear; the more realistic geometry of oxDNA2.0 offsets the backbone to allow for major and minor grooving.
 
 Interactions between nucleotides depend on the orientation of the nucleotides as a whole, rather than just the position of the interaction sites. In particular, there is a vector that is perpendicular to the notional plane of the base, and a vector that indicates the direction of the hydrogen bonding interface. These vectors are used to modulate the orientational dependence of the interactions, which allows the model to represent the coplanar base stacking, the linearity of hydrogen bonding and the edge-to-edge character of the Watson–Crick base pairing.  Furthermore, this representation  allows the encoding of more detailed structural features of DNA, for example, the right-handed character of the double helix and the anti-parallel nature of the strands in the helix.
 
